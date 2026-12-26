@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор прайс-листа</title>
+<style>
+  :root{
+    --bg:#0f0f13; --panel:#17171d; --card:#1d1d26;
+    --line:#2c2c36; --text:#e8e8ee; --muted:#9a9aa6;
+    --accent:#7c5cff; --accent-2:#ff7a6b; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .wrap{max-width:960px;margin:0 auto;padding:20px 16px 80px}
+  h1{font-size:22px;margin:8px 0 4px;font-weight:700}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:1fr;gap:20px}
+  @media(min-width:760px){.grid{grid-template-columns:380px 1fr}}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  input,select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:15px;outline:none}
+  input:focus{border-color:var(--accent)}
+  .row{display:flex;gap:8px;align-items:flex-end}
+  .row input{flex:1}
+  .btn{border:0;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{filter:brightness(1.1)}
+  .btn-ghost{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--accent)}
+  .btn-danger{background:transparent;color:var(--accent-2);border:1px solid rgba(255,122,107,.4)}
+  .btn-danger:hover{background:rgba(255,122,107,.12)}
+  .service{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-top:12px;background:var(--panel)}
+  .services-head{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+  .services-head h2{font-size:16px;margin:0}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:34px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  @media(max-width:520px){.card{padding:22px}}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px}
+  .card-title{font-size:24px;font-weight:800;line-height:1.2;margin:0}
+  .card-master{color:var(--muted);margin-top:6px;font-size:15px}
+  .card-contact{margin-top:4px;font-size:14px;color:var(--text)}
+  .card-contact span{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:4px 12px;margin:3px 6px 3px 0}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.05)}
+  tr:last-child td{border-bottom:0}
+  .price{text-align:right;white-space:nowrap;font-weight:700}
+  .total{margin-top:18px;display:flex;justify-content:flex-end;font-size:17px;font-weight:800;border-top:2px solid var(--line);padding-top:14px}
+  .empty{color:var(--muted);text-align:center;padding:34px 0;font-size:14px}
+  .footer{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  @media(max-width:520px){.footer{position:static;justify-content:stretch} .footer .btn{flex:1;min-width:140px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Генератор прайс-листа</h1>
+  <p class="sub">Заполни поля, добавь услуги — карточка обновится сразу.</p>
+
+  <div class="grid">
+    <div class="form-col">
+      <label>Название салона / мастера</label>
+      <input id="biz" type="text" placeholder="Студия «Линия»">
+
+      <label>Имя мастера</label>
+      <input id="master" type="text" placeholder="Анна Соколова">
+
+      <label>Телефон / WhatsApp / Telegram</label>
+      <input id="contact" type="text" placeholder="+7 900 123-45-67 · @anna">
+
+      <label>Адрес (необязательно)</label>
+      <input id="addr" type="text" placeholder="ул. Тверская, 12">
+
+      <div class="services-head">
+        <h2>Услуги</h2>
+        <button class="btn btn-primary" id="addBtn">+ Добавить</button>
+      </div>
+      <div id="services"></div>
+    </div>
+
+    <div>
+      <div class="card" id="preview">
+        <div class="card-head">
+          <div>
+            <div class="card-title" id="pvTitle">Название</div>
+            <div class="card-master" id="pvMaster">Имя мастера</div>
+          </div>
+          <div style="text-align:right;color:var(--muted);font-size:13px" id="pvAddr"></div>
+        </div>
+        <div class="card-contact" id="pvContact"></div>
+        <table>
+          <thead><tr><th>Услуга</th><th class="price">Цена</th></tr></thead>
+          <tbody id="pvRows"></tbody>
+        </table>
+        <div class="total" id="pvTotal"></div>
+      </div>
+
+      <div class="actions" id="actions">
+        <button class="btn btn-primary" id="generateBtn">Сгенерировать прайс</button>
+        <button class="btn btn-ghost" id="downloadImg">Скачать как картинку</button>
+        <button class="btn btn-ghost" id="downloadPdf">Скачать как PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let services = [{name:"",price:""}];
+
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function fmt(n){if(n===""||n===null||n===undefined) return ""; const x=parseFloat(String(n).replace(/[^\d.,]/g,"").replace(",",".")); if(isNaN(x)) return esc(n); return x.toLocaleString("ru-RU")+" ₽";}
+function sumTotal(){return services.reduce((a,s)=>{const v=parseFloat(String(s.price).replace(/[^\d.,]/g,"").replace(",",".")); return a+(isNaN(v)?0:v);},0)}
+
+function renderPreview(){
+  $("pvTitle").textContent = $("biz").value || "Название";
+  $("pvMaster").textContent = $("master").value || "Имя мастера";
+  const c = $("contact").value, a = $("addr").value;
+  $("pvContact").innerHTML = c ? `<span>${esc(c)}</span>` : "";
+  $("pvAddr").textContent = a || "";
+
+  const rows = $("pvRows"); rows.innerHTML = "";
+  let any=false;
+  services.forEach(s=>{
+    if(!s.name.trim() && !s.price) return;
+    any=true;
+    const tr=document.createElement("tr");
+    tr.innerHTML = `<td>${esc(s.name)||"Без названия"}</td><td class="price">${fmt(s.price)}</td>`;
+    rows.appendChild(tr);
+  });
+  if(!any) rows.innerHTML = `<tr><td colspan="2"><div class="empty">Услуги пока не добавлены</div></td></tr>`;
+
+  const t = sumTotal();
+  $("pvTotal").innerHTML = t ? `Итого: <span style="color:var(--accent)">${t.toLocaleString("ru-RU")} ₽</span>` : "";
+}
+
+function renderServices(){
+  const box = $("services"); box.innerHTML = "";
+  services.forEach((s,i)=>{
+    const d = document.createElement("div"); d.className = "service";
+    d.innerHTML = `
+      <div class="row">
+        <input data-i="${i}" data-f="name" placeholder="Название услуги" value="${esc(s.name)}">
+        <input data-i="${i}" data-f="price" placeholder="Цена" style="width:120px" inputmode="decimal" value="${esc(s.price)}">
+        <button class="btn btn-danger" data-del="${i}">✕</button>
+      </div>`;
+    box.appendChild(d);
+  });
+  box.querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("input", e=>{
+      const i=+e.target.dataset.i, f=e.target.dataset.f;
+      services[i][f] = e.target.value;
+      renderPreview();
+    });
+  });
+  box.querySelectorAll("[data-del]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      services.splice(+b.dataset.del,1);
+      if(!services.length) services.push({name:"",price:""});
+      renderServices(); renderPreview();
+    });
+  });
+}
+
+["biz","master","contact","addr"].forEach(id=> $(id).addEventListener("input", renderPreview));
+$("addBtn").addEventListener("click", ()=>{ services.push({name:"",price:""}); renderServices(); renderPreview(); });
+
+$("generateBtn").addEventListener("click", renderPreview);
+
+function capture(){
+  return html2canvas($("preview"), {scale:2, backgroundColor:"#1d1d26", logging:false});
+}
+
+function doDownload(){
+  capture().then(canvas=>{
+    const a=document.createElement("a");
+    a.download="price.png";
+    a.href=canvas.toDataURL("image/png");
+    a.click();
+  });
+}
+$("downloadImg").addEventListener("click", doDownload);
+
+function doPdf(){
+  capture().then(canvas=>{
+    const img=canvas.toDataURL("image/jpeg",0.92);
+    const pdf=new jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+    const w=pdf.internal.pageSize.getWidth();
+    const h=pdf.internal.pageSize.getHeight();
+    const ih=w/(canvas.width/canvas.height);
+    if(ih>h) pdf.addImage(img,"JPEG",0,0,w,w/(canvas.width/canvas.height));
+    else pdf.addImage(img,"JPEG",0,(h-ih)/2,w,ih);
+    pdf.save("price.pdf");
+  });
+}
+$("downloadPdf").addEventListener("click", doPdf);
+
+renderServices();
+renderPreview();
+</script>
+</body>
+</html>
